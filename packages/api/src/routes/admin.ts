@@ -28,6 +28,7 @@ import {
 	adminTokenEmailParamSchema,
 	auditLogQuerySchema
 } from '../lib/admin-validation';
+import { isRegistrationOpen } from '../lib/registration';
 import type { AppContext } from '../types';
 
 export const adminRoutes = new Hono<AppContext>()
@@ -85,7 +86,10 @@ export const adminRoutes = new Hono<AppContext>()
 		),
 		async (c) => {
 			const { page, offset, limit } = getPaginationParams(new URL(c.req.url), 100);
-			return c.json(await adminUserList(c.var.db, page, offset, limit, c.req.valid('query')));
+			return c.json({
+				...(await adminUserList(c.var.db, page, offset, limit, c.req.valid('query'))),
+				registrationOpen: isRegistrationOpen(c.env)
+			});
 		}
 	)
 	.post('/users', zValidator('json', adminCreateUserSchema), async (c) => {

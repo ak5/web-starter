@@ -148,7 +148,9 @@ for (const role of ['user', 'admin'] as const) {
 		const tools = await list(origin, grant.access_token);
 		expect(tools.status()).toBe(200);
 		expect((await tools.json()).result.tools.map((tool: { name: string }) => tool.name)).toEqual(
-			role === 'admin' ? ['get_system_health', 'set_my_display_name'] : ['list_items']
+			role === 'admin'
+				? ['get_system_health', 'set_my_display_name', 'invite_user']
+				: ['list_items']
 		);
 		const operation = await request.post(resource, {
 			headers: { ...rpcHeaders, Authorization: 'Bearer ' + grant.access_token },
@@ -165,6 +167,29 @@ for (const role of ['user', 'admin'] as const) {
 		const outcome = await operation.json();
 		if (role === 'admin') expect(JSON.parse(outcome.result.content[0].text).ok).toBe(true);
 		else expect(!!outcome.error || outcome.result?.isError).toBe(true);
+
+		const invitation = { email: uniqueEmail(), username: uniqueUsername() };
+		const invite = () =>
+			request.post(resource, {
+				headers: { ...rpcHeaders, Authorization: 'Bearer ' + grant.access_token },
+				data: {
+					jsonrpc: '2.0',
+					id: 3,
+					method: 'tools/call',
+					params: { name: 'invite_user', arguments: invitation }
+				}
+			});
+		const invited = await (await invite()).json();
+		if (role === 'admin') {
+			expect(JSON.parse(invited.result.content[0].text)).toEqual({
+				publicId: expect.any(String),
+				sent: true
+			});
+			const duplicate = await (await invite()).json();
+			expect(duplicate.result.isError).toBe(true);
+		} else {
+			expect(!!invited.error || invited.result?.isError).toBe(true);
+		}
 
 		expect((await list(other, grant.access_token)).status()).toBe(401);
 		const refresh = { grant_type: 'refresh_token', refresh_token: grant.refresh_token, resource };

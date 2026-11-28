@@ -152,7 +152,7 @@ export async function renderMcpConsent(
 		<form method="post"><input type="hidden" name="handle" value="${escape(data.handle)}"><input type="hidden" name="binding" value="${escape(data.binding)}">
 			<fieldset><legend>Permissions</legend>
 				<label class="option"><input type="radio" name="access" value="read" checked><span><strong>Read only</strong><small>${isAdmin ? 'View system health.' : 'View your items.'}</small></span></label>
-				<label class="option"><input type="radio" name="access" value="write"><span><strong>Read and operate</strong><small>${isAdmin ? 'Also update your own display name.' : 'Also create items.'}</small></span></label>
+				<label class="option"><input type="radio" name="access" value="write"><span><strong>Read and operate</strong><small>${isAdmin ? 'Also update your own display name and send regular-user invitations.' : 'Also create items.'}</small></span></label>
 			</fieldset>
 			<div class="actions"><button class="primary" name="decision" value="allow">Connect</button><button class="secondary" name="decision" value="deny">Cancel</button></div>
 		</form>

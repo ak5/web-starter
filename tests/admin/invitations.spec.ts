@@ -33,6 +33,30 @@ test.beforeEach(async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'Users', exact: true })).toBeVisible();
 });
 
+test('reviews and cancels an invitation without creating the account', async ({ page }) => {
+	const email = uniqueEmail();
+	const username = uniqueUsername();
+	const options = await page.request.get(apiUrl + '/auth/options');
+	const { registrationOpen } = await options.json();
+	await page.getByRole('button', { name: 'Invite', exact: true }).click();
+	await expect(
+		page.getByText(`Public registration is currently ${registrationOpen ? 'open' : 'closed'}.`, {
+			exact: !!registrationOpen
+		})
+	).toBeVisible();
+	await page.getByLabel('Email', { exact: true }).fill(email);
+	await page.getByLabel('Username', { exact: true }).fill(username);
+	await page.getByRole('button', { name: 'Create and copy invite link' }).click();
+	await expect(page.getByRole('dialog', { name: 'Confirm invitation' })).toContainText(email);
+	await page.getByRole('button', { name: 'Back', exact: true }).click();
+	await expect(page.getByLabel('Email', { exact: true })).toHaveValue(email);
+	await page.getByRole('button', { name: 'Create and copy invite link' }).click();
+	await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await page.reload();
+	await expect(page.getByText(email, { exact: true })).toHaveCount(0);
+});
+
 for (const denied of [false, true]) {
 	test(`copied invitation ${denied ? 'offers manual selection if clipboard access is denied' : 'writes to the clipboard automatically'}`, async ({
 		page,
@@ -54,6 +78,7 @@ for (const denied of [false, true]) {
 		await page.getByLabel('Username', { exact: true }).fill(uniqueUsername());
 		const pending = page.waitForResponse((response) => response.request().method() === 'POST');
 		await page.getByRole('button', { name: 'Create and copy invite link' }).click();
+		await page.getByRole('button', { name: 'Confirm and create link' }).click();
 		expect((await pending).headers()['cache-control']).toContain('no-store');
 		const url = page.getByLabel('One-time invite link');
 		await expect(url).toHaveValue(/\/invite\?t=[a-f0-9]{48}$/);
@@ -85,6 +110,7 @@ for (const role of ['user', 'admin']) {
 		await page.getByLabel('Email', { exact: true }).fill(email);
 		await page.getByLabel('Username', { exact: true }).fill(uniqueUsername());
 		await page.getByRole('button', { name: 'Send email invite' }).click();
+		await page.getByRole('button', { name: 'Confirm and send email' }).click();
 		await expect(page.getByRole('status')).toHaveText('Invitation sent.');
 		await expect(page.getByLabel('One-time invite link')).toHaveCount(0);
 		await page.keyboard.press('Escape');
@@ -168,6 +194,7 @@ test('audit log shows invitations and filters by record', async ({ page }) => {
 	await page.getByLabel('Email', { exact: true }).fill(uniqueEmail());
 	await page.getByLabel('Username', { exact: true }).fill(uniqueUsername());
 	await page.getByRole('button', { name: 'Send email invite' }).click();
+	await page.getByRole('button', { name: 'Confirm and send email' }).click();
 	await expect(page.getByRole('status')).toHaveText('Invitation sent.');
 	const response = await page.goto('/audit-log?action=user.invite');
 	expect(response?.headers()['cache-control']).toContain('no-store');
@@ -185,6 +212,7 @@ test('can replace a pending invitation from the Users list', async ({ page }) =>
 	await page.getByLabel('Email', { exact: true }).fill(email);
 	await page.getByLabel('Username', { exact: true }).fill(uniqueUsername());
 	await page.getByRole('button', { name: 'Create and copy invite link' }).click();
+	await page.getByRole('button', { name: 'Confirm and create link' }).click();
 	const url = page.getByLabel('One-time invite link');
 	await expect(url).toHaveValue(/\/invite\?t=[a-f0-9]{48}$/);
 	const previous = await url.inputValue();
@@ -193,6 +221,7 @@ test('can replace a pending invitation from the Users list', async ({ page }) =>
 	await expect(row.getByText('Pending invitation')).toBeVisible();
 	await row.getByRole('button', { name: 'Replace invitation' }).click();
 	await page.getByRole('button', { name: 'Create and copy replacement link' }).click();
+	await page.getByRole('button', { name: 'Confirm and create link' }).click();
 	await expect(url).toHaveValue(/\/invite\?t=[a-f0-9]{48}$/);
 	expect(await url.inputValue()).not.toBe(previous);
 });
@@ -203,6 +232,7 @@ test('searches account sections and filters pending invitations', async ({ page 
 	await page.getByLabel('Email', { exact: true }).fill(email);
 	await page.getByLabel('Username', { exact: true }).fill(uniqueUsername());
 	await page.getByRole('button', { name: 'Send email invite' }).click();
+	await page.getByRole('button', { name: 'Confirm and send email' }).click();
 	await expect(page.getByRole('status')).toHaveText('Invitation sent.');
 	await page.keyboard.press('Escape');
 	await page.getByLabel('Search accounts').fill(email.toUpperCase());

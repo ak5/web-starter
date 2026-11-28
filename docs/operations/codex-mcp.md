@@ -11,7 +11,9 @@ codex mcp add starter-admin --url https://admin.example.com/mcp
 
 Follow the browser sign-in and consent prompts. **Read only** lets users see
 their items and admins see system health. **Read and operate** also lets users
-create items and admins update their own display name. Access tokens last an
+create items and admins update their own display name and email invitations to
+regular users, even when public registration is closed. Existing admin clients
+must reconnect to approve invitation access. Access tokens last an
 hour and refresh grants last 30 days. Use **Disconnect MCP clients** in the
 portal's password settings to revoke its grants. KV changes can take time to
 propagate.

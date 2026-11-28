@@ -1,9 +1,10 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
+import { adminInviteSchema } from './lib/admin-validation';
 
 export function registerTools(
 	server: McpServer,
-	grant: { type: 'user' | 'admin'; write: boolean },
+	grant: { type: 'user' | 'admin'; write: boolean; inviteUser?: boolean },
 	call: (path: string, method?: string, body?: unknown) => Promise<unknown>
 ) {
 	const result = (value: unknown) => ({
@@ -50,5 +51,23 @@ export function registerTools(
 				annotations: { destructiveHint: false, idempotentHint: true }
 			},
 			async ({ displayName }) => result(await call('/me/profile', 'PATCH', { displayName }))
+		);
+	if (grant.write && grant.inviteUser)
+		server.registerTool(
+			'invite_user',
+			{
+				description: 'Send an email invitation to a regular user.',
+				inputSchema: adminInviteSchema.pick({ email: true, username: true }).shape,
+				annotations: { destructiveHint: false }
+			},
+			async ({ email, username }) => {
+				const { publicId } = (await call('/admin/invite', 'POST', {
+					email,
+					username,
+					role: 'user',
+					delivery: 'email'
+				})) as { publicId: string };
+				return result({ publicId, sent: true });
+			}
 		);
 }

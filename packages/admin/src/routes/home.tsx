@@ -51,6 +51,7 @@ export default function Users({ loaderData: page, actionData }: Route.ComponentP
 	const [inviteRole, setInviteRole] = useState('user');
 	const [copiedUrl, setCopiedUrl] = useState('');
 	const [inviteOpen, setInviteOpen] = useState(false);
+	const [review, setReview] = useState<FormData | null>(null);
 	const [previousInvite, setPreviousInvite] = useState(actionData);
 	const invite =
 		inviteOpen &&
@@ -62,6 +63,9 @@ export default function Users({ loaderData: page, actionData }: Route.ComponentP
 			? actionData
 			: undefined;
 	const inviteUrl = invite?.inviteUrl;
+	useEffect(() => {
+		if (invite) setReview(null);
+	}, [invite]);
 
 	useEffect(() => {
 		if (!inviteUrl || !navigator.clipboard) return;
@@ -84,6 +88,7 @@ export default function Users({ loaderData: page, actionData }: Route.ComponentP
 		accountAction.reset();
 		setPreviousInvite(actionData);
 		setCopiedUrl('');
+		setReview(null);
 		setReplacementId(id);
 		setInviteRole(role);
 		setInviteOpen(true);
@@ -196,78 +201,145 @@ export default function Users({ loaderData: page, actionData }: Route.ComponentP
 			/>
 			<Modal
 				open={inviteOpen}
-				title={replacementId ? 'Replace invitation' : 'Invite someone'}
+				title={
+					review ? 'Confirm invitation' : replacementId ? 'Replace invitation' : 'Invite someone'
+				}
 				onClose={() => setInviteOpen(false)}
 			>
 				{inviteOpen && (
 					<>
-						<Form method="post" className="grid gap-3">
-							{replacementId ? (
-								<>
-									<input type="hidden" name="replacementId" value={replacementId} />
-									<input type="hidden" name="role" value={inviteRole} />
-									<p>Creating a replacement makes the previous invitation link invalid.</p>
-								</>
-							) : (
-								<>
-									<label htmlFor="invite-email">Email</label>
-									<input
-										id="invite-email"
-										name="email"
-										type="email"
-										required
-										className="ui-field w-full"
-									/>
-									<label htmlFor="invite-username">Username</label>
-									<input
-										id="invite-username"
-										name="username"
-										pattern="[A-Za-z0-9_]{5,20}"
-										required
-										className="ui-field w-full"
-										aria-describedby="invite-username-help"
-									/>
-									<p id="invite-username-help" className="text-sm">
-										Use 5–20 letters, numbers, or underscores.
-									</p>
-									<label htmlFor="invite-role">Role</label>
-									<select
-										id="invite-role"
-										name="role"
-										className="ui-field w-full"
-										value={inviteRole}
-										onChange={(event) => setInviteRole(event.currentTarget.value)}
-										aria-describedby="invite-role-help"
+						<p className="mb-3 text-sm">
+							{page.registrationOpen
+								? 'Public registration is currently open.'
+								: 'Public registration is currently closed. People can still join by invitation.'}
+						</p>
+						<div hidden={!!review}>
+							<Form
+								method="post"
+								className="grid gap-3"
+								onSubmit={(event) => {
+									event.preventDefault();
+									const submitter = (event.nativeEvent as SubmitEvent).submitter;
+									if (submitter instanceof HTMLButtonElement)
+										setReview(new FormData(event.currentTarget, submitter));
+								}}
+							>
+								{replacementId ? (
+									<>
+										<input type="hidden" name="replacementId" value={replacementId} />
+										<input type="hidden" name="role" value={inviteRole} />
+										<p>Creating a replacement makes the previous invitation link invalid.</p>
+									</>
+								) : (
+									<>
+										<label htmlFor="invite-email">Email</label>
+										<input
+											id="invite-email"
+											name="email"
+											type="email"
+											required
+											className="ui-field w-full"
+										/>
+										<label htmlFor="invite-username">Username</label>
+										<input
+											id="invite-username"
+											name="username"
+											pattern="[A-Za-z0-9_]{5,20}"
+											required
+											className="ui-field w-full"
+											aria-describedby="invite-username-help"
+										/>
+										<p id="invite-username-help" className="text-sm">
+											Use 5–20 letters, numbers, or underscores.
+										</p>
+										<label htmlFor="invite-role">Role</label>
+										<select
+											id="invite-role"
+											name="role"
+											className="ui-field w-full"
+											value={inviteRole}
+											onChange={(event) => setInviteRole(event.currentTarget.value)}
+											aria-describedby="invite-role-help"
+										>
+											<option value="user">User</option>
+											<option value="admin">Admin</option>
+										</select>
+										<p id="invite-role-help" className="text-sm">
+											Admin invitations must be sent by email.
+										</p>
+									</>
+								)}
+								<div className="flex flex-wrap gap-2">
+									<button
+										name="delivery"
+										value="email"
+										className="ui-button ui-button-primary"
+										disabled={navigation.state !== 'idle'}
 									>
-										<option value="user">User</option>
-										<option value="admin">Admin</option>
-									</select>
-									<p id="invite-role-help" className="text-sm">
-										Admin invitations must be sent by email.
-									</p>
-								</>
-							)}
-							<div className="flex flex-wrap gap-2">
-								<button
-									name="delivery"
-									value="email"
-									className="ui-button ui-button-primary"
-									disabled={navigation.state !== 'idle'}
-								>
-									{replacementId ? 'Send replacement email' : 'Send email invite'}
-								</button>
-								<button
-									name="delivery"
-									value="link"
-									className="ui-button"
-									disabled={inviteRole === 'admin' || navigation.state !== 'idle'}
-								>
-									{replacementId
-										? 'Create and copy replacement link'
-										: 'Create and copy invite link'}
-								</button>
-							</div>
-						</Form>
+										{replacementId ? 'Send replacement email' : 'Send email invite'}
+									</button>
+									<button
+										name="delivery"
+										value="link"
+										className="ui-button"
+										disabled={inviteRole === 'admin' || navigation.state !== 'idle'}
+									>
+										{replacementId
+											? 'Create and copy replacement link'
+											: 'Create and copy invite link'}
+									</button>
+								</div>
+							</Form>
+						</div>
+						{review && (
+							<Form method="post" className="grid gap-3">
+								{Array.from(review.entries(), ([name, value]) => (
+									<input key={name} type="hidden" name={name} value={String(value)} />
+								))}
+								<p>
+									{replacementId ? (
+										'This replacement invalidates the previous invitation.'
+									) : (
+										<>
+											Invite <strong>{String(review.get('email'))}</strong> (
+											{String(review.get('username'))}) as{' '}
+											{inviteRole === 'admin' ? 'an admin' : 'a user'}.
+										</>
+									)}
+								</p>
+								<p>
+									{review.get('delivery') === 'email'
+										? 'Delivery by email.'
+										: 'Create a link to share.'}
+								</p>
+								<div className="flex flex-wrap gap-2">
+									<button
+										className="ui-button ui-button-primary"
+										disabled={navigation.state !== 'idle'}
+									>
+										{review.get('delivery') === 'email'
+											? 'Confirm and send email'
+											: 'Confirm and create link'}
+									</button>
+									<button
+										type="button"
+										className="ui-button"
+										disabled={navigation.state !== 'idle'}
+										onClick={() => setReview(null)}
+									>
+										Back
+									</button>
+									<button
+										type="button"
+										className="ui-button"
+										disabled={navigation.state !== 'idle'}
+										onClick={() => setInviteOpen(false)}
+									>
+										Cancel
+									</button>
+								</div>
+							</Form>
+						)}
 						{invite?.error && (
 							<p role="alert" className="mt-4">
 								{invite.error}

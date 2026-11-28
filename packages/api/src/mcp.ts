@@ -15,7 +15,7 @@ import type { Env } from './types';
 type Grant = Pick<
 	JwtPayload,
 	'sub' | 'type' | 'sessionVersion' | 'emailConfirmed' | 'hasPassword'
-> & { write: boolean; audience: string };
+> & { write: boolean; inviteUser?: boolean; audience: string };
 export function mcpProvider(origin: string, role: Grant['type']) {
 	return new OAuthProvider<Env>({
 		apiRoute: '/mcp',
@@ -47,7 +47,7 @@ export function mcpProvider(origin: string, role: Grant['type']) {
 		resourceMetadata: { resource: origin + '/mcp', authorization_servers: [origin] },
 		apiHandler: {
 			async fetch(request, env, context) {
-				const { write, audience, ...claims } = context.props as Grant;
+				const { write, inviteUser, audience, ...claims } = context.props as Grant;
 				if (audience !== origin + '/mcp' || claims.type !== role)
 					return new Response(null, { status: 403 });
 				const token = await signJwt(env.JWT_SECRET, { ...claims, email: '', recentAuthAt: 0 }, 60);
@@ -59,28 +59,32 @@ export function mcpProvider(origin: string, role: Grant['type']) {
 						headers: { 'WWW-Authenticate': 'Bearer error="invalid_token"' }
 					});
 				const server = new McpServer({ name: 'ak5-web', version: '1.0.0' });
-				registerTools(server, { type: claims.type, write }, async (path, method = 'GET', body) => {
-					const response = await app.request(
-						origin + path,
-						{
-							method,
-							headers,
-							signal: request.signal,
-							body: body === undefined ? undefined : JSON.stringify(body)
-						},
-						env,
-						context
-					);
-					const data = (await response.json().catch(() => null)) as {
-						error?: string;
-						message?: string;
-					} | null;
-					if (!response.ok)
-						throw new Error(
-							data?.error ?? data?.message ?? 'Starter API returned HTTP ' + response.status
+				registerTools(
+					server,
+					{ type: claims.type, write, inviteUser },
+					async (path, method = 'GET', body) => {
+						const response = await app.request(
+							origin + path,
+							{
+								method,
+								headers,
+								signal: request.signal,
+								body: body === undefined ? undefined : JSON.stringify(body)
+							},
+							env,
+							context
 						);
-					return data;
-				});
+						const data = (await response.json().catch(() => null)) as {
+							error?: string;
+							message?: string;
+						} | null;
+						if (!response.ok)
+							throw new Error(
+								data?.error ?? data?.message ?? 'Starter API returned HTTP ' + response.status
+							);
+						return data;
+					}
+				);
 				const transport = new WebStandardStreamableHTTPServerTransport({
 					enableJsonResponse: true
 				});
@@ -209,6 +213,7 @@ export function mcpProvider(origin: string, role: Grant['type']) {
 							emailConfirmed,
 							hasPassword,
 							write: access === 'write',
+							inviteUser: type === 'admin' && access === 'write',
 							audience: origin + '/mcp'
 						} satisfies Grant
 					});
