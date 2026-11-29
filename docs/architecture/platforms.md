@@ -3,7 +3,7 @@
 OAuth login is a **removable overlay** on top of the email + password core.
 **Discord is the one bundled provider**; others (Google, GitHub, …) follow the
 same recipe below. The core never imports from the overlay, so the whole thing
-can be deleted (`pnpm rebrand --no-oauth`, or by hand) without breaking auth.
+can be deleted (using the initializer’s `--no-oauth` flag, or by hand) without breaking auth.
 This doc is the recipe for adding a provider.
 
 The sign-in button appears when the API has both Discord OAuth credentials.

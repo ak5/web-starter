@@ -39,37 +39,37 @@ for your application's read, write, storage, and CPU usage.
 This is a starting point for your own application. You provide the database,
 Cloudflare resources, verified email domain, and mobile signing configuration.
 
-## Create your project
+## Create a project
 
-Install [mise](https://mise.jdx.dev) and Git, then create an independent, branded
-project. The creator defaults to **website only**:
+Clone the latest starter snapshot from the directory where you want the app:
 
-```sh
-mise exec node@26.12.1 pnpm@12.15.0 -- pnpm dlx "github:ak5/web-starter#path:/packages/create" my-app --scope @myco --slug myapp
-cd my-app
-mise trust             # review and trust the generated configuration
-mise install
-pnpm install
-pnpm dev:init
-pnpm db:migrate
-pnpm create:admin admin@example.test adminname '<local-password>'
-pnpm dev:auto
-```
+    git clone --depth=1 --no-tags --single-branch --branch main https://github.com/ak5/web-starter.git my-app
+    node my-app/scripts/init.mjs --scope @myco --slug myapp
 
-Open `PUBLIC_ADMIN_URL` from `.env.dev-slot` and sign in as the new admin.
-In **Users**, select **Invite**, enter a test email and username, and choose
-**Create and copy invite link**. Open the link, set a password, then sign out
-and sign back in on the web app. This flow works without an email sender.
+Use the pinned Node and pnpm versions listed in mise.toml. The initializer
+prompts for omitted choices in a terminal. Add --non-interactive to accept the
+defaults shown below. The generated project starts with a single commit that
+records the starter URL and SHA.
 
-Add `--mobile` to include iOS/Android source or `--no-oauth` to omit Discord login.
-Read `.env.dev-slot` for the selected local URLs. Local D1 needs no Cloudflare
-account or database credentials; development email stays in the local inbox.
+| Option                                         | Default       | What it controls                                                           |
+| ---------------------------------------------- | ------------- | -------------------------------------------------------------------------- |
+| `--scope`, `--slug`                            | `@ak5`, `ak5` | Package names, cookies, domains and Worker names                           |
+| `--mobile`                                     | Off           | Include iOS and Android workspaces                                         |
+| `--no-oauth`                                   | Off           | Remove Discord sign-in                                                     |
+| `--ci none\|github`                            | `none`        | GitHub checks on main and pull requests                                    |
+| `--cloudflare none\|local\|github`             | `none`        | Cloudflare deploy CLI or CLI plus GitHub workflows                         |
+| `--hosted-dev`                                 | Off           | Separate dev target, automatically deployed in GitHub deploy mode          |
+| `--staging`                                    | Off           | Manual staging target and exact-SHA qualification in GitHub mode           |
+| `--previews`                                   | Off           | Trusted same-repository PR previews, requires GitHub deploy and hosted dev |
+| `DEPLOY_WORKERS=true`                          | Unset         | Enable the selected GitHub Cloudflare workflows after provisioning         |
+| Discord credentials                            | Unset         | Configure the retained overlay with a client ID and secret                 |
+| `REGISTRATION_MODE=open`                       | Invite only   | Enable public signup                                                       |
+| `EMAIL_FROM`                                   | Unset         | Hosted email delivery                                                      |
+| `AK5_MCP_LOCAL=1`, `MCP_OAUTH_KV_NAMESPACE_ID` | Unset         | Opt in to local or hosted MCP                                              |
+| `PRIVATE_ATTACHMENTS_BUCKET`                   | Unset         | Enable private R2 attachments per environment                              |
 
-`pnpm mobile disable` removes native source and dependencies; `pnpm mobile enable`
-restores them from the pinned starter revision. For that workflow, manual cloning
-with shared Git history, and bringing in upstream fixes, see
-[project creation and profiles](docs/development/start-project.md). See
-[local setup](docs/development/setup.md) for the day-to-day commands.
+See [project setup and selective starter updates](docs/development/start-project.md)
+and the [deployment checklist](docs/operations/deployment.md#project-deployment-setup).
 
 ## Native development
 
@@ -83,18 +83,17 @@ app. Native development is separate from the web stack.
 The starter repository contains these packages. Generated projects omit the
 creator package; website-only projects also omit mobile.
 
-| Package                   | Purpose                                                 |
-| ------------------------- | ------------------------------------------------------- |
-| `@ak5/api`                | Hono API, authentication, database, OAuth, and cron     |
-| `@ak5/web`                | React Router public app                                 |
-| `@ak5/admin`              | React Router admin portal                               |
-| `@ak5/create-web-starter` | Dependency-free project creator                         |
-| `@ak5/mobile`             | React Native and Expo app for iOS and Android           |
-| `@ak5/sync`               | Shared LiveStore schema, events, and HTTP sync client   |
-| `@ak5/shared`             | Shared contracts and utilities                          |
-| `@ak5/webui`              | Shared web components and React Router helpers          |
-| `@ak5/email`              | Email templates, Cloudflare transport, mock and preview |
-| `@ak5/cli`                | Development API client                                  |
+| Package       | Purpose                                                 |
+| ------------- | ------------------------------------------------------- |
+| `@ak5/api`    | Hono API, authentication, database, OAuth, and cron     |
+| `@ak5/web`    | React Router public app                                 |
+| `@ak5/admin`  | React Router admin portal                               |
+| `@ak5/mobile` | React Native and Expo app for iOS and Android           |
+| `@ak5/sync`   | Shared LiveStore schema, events, and HTTP sync client   |
+| `@ak5/shared` | Shared contracts and utilities                          |
+| `@ak5/webui`  | Shared web components and React Router helpers          |
+| `@ak5/email`  | Email templates, Cloudflare transport, mock and preview |
+| `@ak5/cli`    | Development API client                                  |
 
 ## Checks and contributions
 

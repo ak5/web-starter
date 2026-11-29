@@ -1,119 +1,144 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import {
+	cpSync,
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { delimiter, dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import test from 'node:test';
 
-test('rebrand keeps upstream, author credit and local files intact', (t) => {
-	const directory = mkdtempSync(join(tmpdir(), 'starter-rebrand-'));
-	t.after(() => rmSync(directory, { recursive: true, force: true }));
-	mkdirSync(join(directory, '.git'));
-	mkdirSync(join(directory, 'scripts'));
-	writeFileSync(
-		join(directory, 'scripts/mobile.test.mjs'),
-		'upstream fixture @ak5/api AK5_API_PORT'
-	);
-	writeFileSync(join(directory, '.git/config'), 'https://github.com/ak5/web-starter.git');
-	writeFileSync(join(directory, '.env'), 'local-only-ak5');
-	writeFileSync(join(directory, 'mise.local.toml'), 'local-only-ak5');
-	writeFileSync(
-		join(directory, 'pnpm-lock.yaml'),
-		"'@ak5/api': workspace:*\nintegrity: sha512-testak5checksum==\n"
-	);
-	writeFileSync(
-		join(directory, 'package.json'),
-		JSON.stringify({ scripts: { rebrand: 'node scripts/init.mjs' } })
-	);
-	writeFileSync(
-		join(directory, 'README.md'),
-		'@ak5/api ak5 AK5_API_PORT\nhttps://github.com/ak5/web-starter.git\ngithub:ak5/web-starter#path:/packages/create\nMade with <3 by [ak5](https://alexander.verver.is).'
-	);
-	const result = spawnSync(
-		process.execPath,
-		[resolve('scripts/init.mjs'), '--scope', '@example', '--slug', 'example', '--no-install'],
-		{ cwd: directory, encoding: 'utf8' }
-	);
-	assert.equal(result.status, 0, result.stderr);
-	assert.equal(
-		readFileSync(join(directory, 'scripts/mobile.test.mjs'), 'utf8'),
-		'upstream fixture @ak5/api AK5_API_PORT'
-	);
-	const readme = readFileSync(join(directory, 'README.md'), 'utf8');
-	assert.ok(readme.startsWith('@example/api example EXAMPLE_API_PORT'));
-	assert.ok(readme.includes('https://github.com/ak5/web-starter.git'));
-	assert.ok(readme.includes('by [ak5](https://alexander.verver.is)'));
-	assert.ok(readme.includes('github:ak5/web-starter#path:/packages/create'));
-	assert.equal(
-		readFileSync(join(directory, '.git/config'), 'utf8'),
-		'https://github.com/ak5/web-starter.git'
-	);
-	assert.equal(readFileSync(join(directory, '.env'), 'utf8'), 'local-only-ak5');
-	assert.equal(readFileSync(join(directory, 'mise.local.toml'), 'utf8'), 'local-only-ak5');
-	assert.equal(
-		readFileSync(join(directory, 'pnpm-lock.yaml'), 'utf8'),
-		"'@example/api': workspace:*\nintegrity: sha512-testak5checksum==\n"
-	);
-});
+const source = fileURLToPath(new URL('..', import.meta.url));
+const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 
-test('rebrand reports installation failure and gives a recovery command', (t) => {
-	const directory = mkdtempSync(join(tmpdir(), 'starter-rebrand-failure-'));
-	t.after(() => rmSync(directory, { recursive: true, force: true }));
-	mkdirSync(join(directory, 'bin'));
-	writeFileSync(
-		join(directory, 'package.json'),
-		JSON.stringify({ scripts: { rebrand: 'node scripts/init.mjs' } })
-	);
-	const commandLog = join(directory, 'commands');
-	writeFileSync(
-		join(directory, 'bin/pnpm'),
-		'#!/bin/sh\nprintf "%s\\n" "$1" >> "$SETUP_TEST_LOG"\nexit 47\n',
-		{ mode: 0o755 }
-	);
-	const result = spawnSync(process.execPath, [resolve('scripts/init.mjs')], {
-		cwd: directory,
-		encoding: 'utf8',
-		env: {
-			...process.env,
-			PATH: join(directory, 'bin') + ':' + process.env.PATH,
-			SETUP_TEST_LOG: commandLog
-		}
-	});
-	assert.equal(result.status, 47);
-	assert.equal(readFileSync(commandLog, 'utf8'), 'install\n');
-	assert.match(result.stderr, /pnpm install and pnpm format/);
-	assert.doesNotMatch(result.stdout, /Done\. This repo/);
-	assert.equal(
-		JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')).scripts.rebrand,
-		undefined
-	);
-});
-
-test('rebrand can remove Discord OAuth from the React Router starter', (t) => {
-	const directory = mkdtempSync(join(tmpdir(), 'starter-rebrand-oauth-'));
-	t.after(() => rmSync(directory, { recursive: true, force: true }));
+function fixture(t) {
+	const root = mkdtempSync(join(tmpdir(), 'starter-init-'));
+	t.after(() => rmSync(root, { recursive: true, force: true }));
+	const upstream = join(root, 'upstream');
+	mkdirSync(upstream);
 	const files = [
-		'packages/web/src/lib/OAuthLogin.tsx',
-		'packages/web/src/routes/login.tsx',
-		'packages/web/src/routes/register.tsx',
-		'packages/api/src/app.ts',
-		'packages/api/src/lib/auth-prelogin.ts'
+		'.implementation',
+		'.github',
+		'package.json',
+		'pnpm-workspace.yaml',
+		'mise.toml',
+		'patches',
+		'scripts/init.mjs',
+		'scripts/branding.mjs',
+		'scripts/mobile.mjs',
+		'scripts/deploy.mjs',
+		'packages/api/src/app.ts'
 	];
 	for (const file of files) {
-		mkdirSync(join(directory, file, '..'), { recursive: true });
-		writeFileSync(join(directory, file), readFileSync(file, 'utf8'));
+		mkdirSync(dirname(join(upstream, file)), { recursive: true });
+		cpSync(join(source, file), join(upstream, file), { recursive: true });
 	}
-	const result = spawnSync(
-		process.execPath,
-		[resolve('scripts/init.mjs'), '--no-oauth', '--no-install'],
-		{ cwd: directory, encoding: 'utf8' }
+	for (const dir of ['docs', 'packages/mobile', 'packages/api/src/routes/oauth'])
+		mkdirSync(join(upstream, dir), { recursive: true });
+	writeFileSync(join(upstream, 'docs/index.md'), '# Documentation\n');
+	writeFileSync(join(upstream, 'packages/mobile/package.json'), '{}');
+	writeFileSync(join(upstream, 'packages/api/src/routes/oauth/index.ts'), '');
+	git(upstream, 'init', '-b', 'main');
+	git(
+		upstream,
+		'-c',
+		'user.name=Fixture',
+		'-c',
+		'user.email=test@example.test',
+		'commit',
+		'--allow-empty',
+		'-m',
+		'Older'
 	);
-	assert.equal(result.status, 0, result.stderr);
-	for (const file of files.slice(1, 3)) {
-		const route = readFileSync(join(directory, file), 'utf8');
-		assert.doesNotMatch(route, /OAuthLogin|apiUrl/);
-		assert.match(route, /export const action/);
-	}
-	assert.doesNotMatch(readFileSync(join(directory, files[3]), 'utf8'), /oauthRoutes/);
-	assert.match(readFileSync(join(directory, files[4]), 'utf8'), /discordEnabled: false/);
+	git(upstream, 'add', '-A');
+	git(
+		upstream,
+		'-c',
+		'user.name=Fixture',
+		'-c',
+		'user.email=test@example.test',
+		'commit',
+		'-m',
+		'Latest'
+	);
+	const sha = git(upstream, 'rev-parse', 'HEAD');
+	const app = join(root, 'app');
+	git(root, 'clone', '--depth=1', pathToFileURL(upstream).href, app);
+	git(app, 'remote', 'set-url', 'origin', 'https://github.com/ak5/web-starter.git');
+	const bin = join(root, 'bin');
+	mkdirSync(bin);
+	writeFileSync(join(bin, 'pnpm'), '#!/bin/sh\nexit "\${FIXTURE_EXIT:-0}"\n', { mode: 0o755 });
+	const run = (flags = [], exit = '0') =>
+		spawnSync(process.execPath, [join(app, 'scripts/init.mjs'), '--non-interactive', ...flags], {
+			cwd: root,
+			env: {
+				...process.env,
+				PATH: bin + delimiter + process.env.PATH,
+				FIXTURE_EXIT: exit,
+				GIT_AUTHOR_NAME: 'Fixture',
+				GIT_AUTHOR_EMAIL: 'test@example.test',
+				GIT_COMMITTER_NAME: 'Fixture',
+				GIT_COMMITTER_EMAIL: 'test@example.test'
+			},
+			encoding: 'utf8'
+		});
+	return { app, sha, run };
+}
+
+for (const [flags, mobile, deploy] of [
+	[[], false, false],
+	[['--no-oauth', '--cloudflare', 'local', '--staging'], false, true],
+	[
+		[
+			'--mobile',
+			'--ci',
+			'github',
+			'--cloudflare',
+			'github',
+			'--hosted-dev',
+			'--staging',
+			'--previews'
+		],
+		true,
+		true
+	]
+]) {
+	test('initializes a single independent commit: ' + flags.join(' '), (t) => {
+		const { app, sha, run } = fixture(t);
+		const result = run(flags);
+		assert.equal(result.status, 0, result.stderr);
+		assert.equal(git(app, 'rev-list', '--count', 'HEAD'), '1');
+		assert.equal(git(app, 'remote'), '');
+		assert.equal(git(app, 'status', '--porcelain'), '');
+		assert.match(git(app, 'log', '-1', '--format=%B'), new RegExp('Starter-Revision: ' + sha));
+		assert.match(git(app, 'log', '-1', '--format=%B'), /Starter-Repository: https:/);
+		assert.equal(existsSync(join(app, 'packages/mobile')), mobile);
+		assert.equal(existsSync(join(app, 'scripts/deploy.mjs')), deploy);
+		assert.equal(
+			existsSync(join(app, '.github/workflows/preview.yml')),
+			flags.includes('--previews')
+		);
+		assert.equal(
+			existsSync(join(app, 'packages/api/src/routes/oauth')),
+			!flags.includes('--no-oauth')
+		);
+		assert.equal(existsSync(join(app, 'scripts/init.mjs')), false);
+		assert.equal(existsSync(join(app, '.implementation')), false);
+		assert.match(readFileSync(join(app, 'README.md'), 'utf8'), /Cloudflare:/);
+	});
+}
+
+test('invalid choices and a failed setup preserve the clone', (t) => {
+	const { app, sha, run } = fixture(t);
+	assert.notEqual(run(['--previews']).status, 0);
+	assert.notEqual(run([], '1').status, 0);
+	assert.equal(git(app, 'rev-parse', 'HEAD'), sha);
+	assert.equal(git(app, 'status', '--porcelain'), '');
+	assert.equal(git(app, 'rev-parse', '--is-shallow-repository'), 'true');
 });

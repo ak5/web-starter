@@ -30,6 +30,8 @@ fi
 while IFS= read -r f; do
 	[ -n "$f" ] || continue
 	dir="$(dirname "$f")"
+	# These documents are installed at the project root.
+	[ "$dir" != .implementation ] || dir=.
 	# Extract every inline link/image target: the `(...)` in `](...)`. `|| true`
 	# so a file with no links (grep exit 1) doesn't trip `set -e`.
 	targets="$(grep -oE '\]\([^)]+\)' "$f" 2>/dev/null | sed -E 's/^\]\(//; s/\)$//' || true)"

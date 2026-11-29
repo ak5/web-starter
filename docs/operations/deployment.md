@@ -316,3 +316,29 @@ set its name in the GitHub Environment variable `PRIVATE_ATTACHMENTS_BUCKET`.
 Keep the public development URL and custom domains disabled for this bucket.
 PR previews use the development configuration. An environment without this
 variable deploys with the attachment controls hidden.
+
+## Project deployment setup
+
+Projects that choose Cloudflare share one deploy command. Configure the selected
+environment in GitHub or load settings from a local ignored environment file.
+For a manual staging deployment, review checks for the exact revision first.
+
+    nice -n 10 pnpm deploy staging --sha FULL_COMMIT_SHA --env-file .env.staging
+
+For local production, verify the selected revision passed local checks or CI
+and any chosen staging deployment before confirming. GitHub-managed releases
+enforce those qualifications through deployment receipts.
+
+For each chosen environment, provision its database and public asset bucket,
+set its actual Worker URLs and service bindings, and configure the account,
+database and public asset URL values above. Set the production domain for
+production. Configure runtime secrets and add sender, attachment bucket, or MCP
+namespace settings only for the selected features.
+
+Keep a broader provisioning credential for the operator who creates resources.
+Use a separate scoped deploy token for the local command or GitHub Environment.
+Creating Workers or deleting preview Workers requires account-wide Worker Admin
+access. For existing Workers use Editor scoped to those Workers, D1 edit for
+migrations, and Workers Routes edit for routes your deployment changes. Existing
+R2 and KV bindings require no extra token grants. Keep provisioning credentials
+and environment secret values out of Git.

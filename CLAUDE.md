@@ -1,9 +1,6 @@
 # ak5-web — Claude Code instructions
 
-> This file is the canonical convention guide for this repo. Read it first. This
-> repo is a forkable starter; `@ak5/*` and `ak5web.com` are the default brand
-> tokens — run `pnpm rebrand --scope @myco --slug myapp` once after forking to
-> replace them with your own (or keep the defaults).
+> Follow [project creation](docs/development/start-project.md) to initialize a shallow clone.
 
 ## Documentation
 
@@ -128,7 +125,6 @@ Never deploy production directly.
 - **`@ak5/email`** — React Email templates and native Cloudflare
   sender. Vite builds the server bundle and serves the local template preview.
   TypeScript emits declarations. The local email mock captures deliveries.
-- **`@ak5/create-web-starter`** — Dependency-free project creator, runnable from the GitHub package subdirectory.
 - **`@ak5/cli`** — Dev CLI wrapping the api endpoints. Run via `pnpm cli`.
 
 To add a third frontend persona, follow `docs/development/add-a-persona.md` — the
@@ -142,12 +138,6 @@ split generalizes to N React Router apps over one API worker.
 - `pnpm dev:app` picks a free Metro port; `pnpm app:ios` / `pnpm app:android`
   use that port. Read the package's `.env.dev-slot`.
 - See [mobile setup](packages/mobile/README.md) for native toolchains and API URLs.
-
-`pnpm mobile disable` removes mobile source and native configuration, preserving
-local files under ignored `tmp/`. `pnpm mobile enable` downloads the pinned
-starter source and applies application branding. Keep `.starter-template.json`
-and disabled-profile `.starter-mobile.json` versioned. See
-[project profiles](docs/development/start-project.md).
 
 ## Public IDs — no sequential PKs in APIs
 
