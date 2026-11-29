@@ -37,3 +37,6 @@ mise.local.toml
 # Scratch pad — contents never committed, dir kept
 tmp/*
 !tmp/.gitkeep
+
+# Checkout-specific Codex MCP endpoints
+/.codex/config.toml

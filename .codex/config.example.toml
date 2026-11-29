@@ -1,0 +1,6 @@
+# Copy to .codex/config.toml and use the web and admin ports in .env.dev-slot.
+[mcp_servers.starter-user]
+url = "http://127.0.0.1:8351/mcp"
+
+[mcp_servers.starter-admin]
+url = "http://127.0.0.1:8352/mcp"

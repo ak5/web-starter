@@ -142,3 +142,5 @@ its JavaScript and native dependencies. Inspect the installed workspace inventor
 with `pnpm -r --include-workspace-root licenses list --json`, then match it to the
 artifacts being shipped. Build tools in that inventory are not necessarily part
 of the distributed application.
+
+For Codex, [configure MCP per checkout](docs/operations/codex-mcp.md#install-in-this-checkout).
