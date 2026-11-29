@@ -27,6 +27,7 @@ jobs:
       - run: nice -n 10 pnpm install --frozen-lockfile
       - run: node scripts/configure-preview.mjs
         env:
+          PUBLIC_R2_BUCKET: ${{ vars.PUBLIC_R2_BUCKET }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
       - run: |
           status=0

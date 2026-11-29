@@ -16,6 +16,8 @@ test('deploy uses the selected revision and records only successful deployments'
 		writeFileSync(
 			join(root, 'packages', app, 'wrangler.jsonc'),
 			JSON.stringify({
+				services: [{ binding: 'API', service: 'example-api' }],
+				r2_buckets: [{ binding: 'R2', bucket_name: 'existing-public-bucket' }],
 				vars: {
 					PUBLIC_APP_URL: 'https://www.__PROD_DOMAIN__',
 					PUBLIC_ADMIN_URL: 'https://admin.__PROD_DOMAIN__'
@@ -47,7 +49,7 @@ test('deploy uses the selected revision and records only successful deployments'
 			{ mode: 0o755 }
 		);
 	}
-	const run = (exit, confirm) =>
+	const run = (exit, confirm, ...flags) =>
 		spawnSync(
 			process.execPath,
 			[
@@ -59,7 +61,8 @@ test('deploy uses the selected revision and records only successful deployments'
 				'--confirm',
 				confirm,
 				'--receipt',
-				'receipt.json'
+				'receipt.json',
+				...flags
 			],
 			{
 				cwd: root,
@@ -71,6 +74,9 @@ test('deploy uses the selected revision and records only successful deployments'
 					CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32),
 					CLOUDFLARE_API_TOKEN: 'fixture',
 					PROD_DOMAIN: 'example.test',
+					DEMO_API_WORKER: 'fixture-api',
+					DEMO_WEB_WORKER: 'fixture-web',
+					DEMO_ADMIN_WORKER: 'fixture-admin',
 					D1_DATABASE_ID: '12345678-1234-1234-1234-123456789abc'
 				},
 				encoding: 'utf8'
@@ -92,5 +98,12 @@ test('deploy uses the selected revision and records only successful deployments'
 		readFileSync(log, 'utf8'),
 		/build:frontends\n.*migrations apply DB --remote\n.*@ak5\/api.*\n.*@ak5\/web.*\n.*@ak5\/admin.*\n.*sync-cloudflare-worker-secrets.*\n.*check-frontend-runtime.*www\.example\.test/
 	);
+	rmSync(log);
+	rmSync(join(root, 'receipt.json'));
+	const check = run('0', 'production ' + sha, '--check-only');
+	assert.equal(check.status, 0, check.stderr);
+	assert.doesNotMatch(readFileSync(log, 'utf8'), /migrations|wrangler deploy|secret/);
+	assert.equal(existsSync(join(root, 'receipt.json')), false);
+	assert.notEqual(run('0', 'production ' + sha, '--demo', '--check-only').status, 0);
 	assert.equal(git('worktree', 'list', '--porcelain').match(/^worktree /gm).length, 1);
 });

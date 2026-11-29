@@ -130,6 +130,7 @@ for (const [flags, mobile, deploy] of [
 		);
 		assert.equal(existsSync(join(app, 'scripts/init.mjs')), false);
 		assert.equal(existsSync(join(app, '.implementation')), false);
+		assert.equal(existsSync(join(app, '.github/workflows/hosted-demo.yml')), false);
 		assert.match(readFileSync(join(app, 'README.md'), 'utf8'), /Cloudflare:/);
 	});
 }

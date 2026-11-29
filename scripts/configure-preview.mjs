@@ -76,6 +76,23 @@ if (process.argv[2] === '--test') {
 	for (const app of ['api', 'web', 'admin']) {
 		const file = `packages/${app}/wrangler.jsonc`;
 		const config = JSON.parse(readFileSync(file, 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+		if (app === 'api') {
+			const bucket = config.env.development.r2_buckets.find(({ binding }) => binding === 'R2');
+			if (
+				bucket &&
+				(bucket.bucket_name === 'starter-public-local' || process.env.PUBLIC_R2_BUCKET)
+			) {
+				assert.ok(
+					/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(process.env.PUBLIC_R2_BUCKET ?? ''),
+					'Set PUBLIC_R2_BUCKET to the existing development assets bucket.'
+				);
+				bucket.bucket_name = process.env.PUBLIC_R2_BUCKET;
+			}
+		}
+		assert.ok(
+			!JSON.stringify(config.env.development.vars).includes('__WORKERS_SUBDOMAIN__'),
+			'Set development Worker URLs before deploying previews.'
+		);
 		writeFileSync(
 			file,
 			JSON.stringify(configurePreview(config, process.env.PR_NUMBER), null, '\t') + '\n'

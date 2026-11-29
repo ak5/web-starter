@@ -199,6 +199,7 @@ function configure(root, profile, revision) {
 	delete scripts.mobile;
 	delete scripts.rebrand;
 	const workflow = (name) => '.github/workflows/' + name + '.yml';
+	omit(workflow('hosted-demo'));
 	if (!profile.mobile) {
 		omit('packages/mobile');
 		const nativePatch =

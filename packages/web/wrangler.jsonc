@@ -1,6 +1,6 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "ak5-web",
+	"name": "ak5-template-web",
 	"main": "workers/app.ts",
 	"compatibility_date": "2026-10-23",
 	"compatibility_flags": ["nodejs_compat"],
@@ -30,17 +30,17 @@
 	"services": [
 		{
 			"binding": "API",
-			"service": "ak5-api"
+			"service": "ak5-template-api"
 		}
 	],
 	"env": {
 		"development": {
-			"name": "ak5-web-stg",
+			"name": "ak5-template-web-stg",
 			"routes": [],
 			"vars": {
-				"PUBLIC_API_URL": "https://ak5-api-stg.ak5.workers.dev",
-				"PUBLIC_APP_URL": "https://ak5-web-stg.ak5.workers.dev",
-				"PUBLIC_ADMIN_URL": "https://ak5-admin-stg.ak5.workers.dev",
+				"PUBLIC_API_URL": "https://ak5-template-api-stg.__WORKERS_SUBDOMAIN__.workers.dev",
+				"PUBLIC_APP_URL": "https://ak5-template-web-stg.__WORKERS_SUBDOMAIN__.workers.dev",
+				"PUBLIC_ADMIN_URL": "https://ak5-template-admin-stg.__WORKERS_SUBDOMAIN__.workers.dev",
 				"PUBLIC_COOKIE_ORIGIN": "",
 				"PUBLIC_DEPLOY_ENVIRONMENT": "Development",
 				"PUBLIC_ENV_BANNER": "true"
@@ -48,17 +48,17 @@
 			"services": [
 				{
 					"binding": "API",
-					"service": "ak5-api-stg"
+					"service": "ak5-template-api-stg"
 				}
 			]
 		},
 		"staging": {
-			"name": "ak5-web-staging",
+			"name": "ak5-template-web-staging",
 			"routes": [],
 			"vars": {
-				"PUBLIC_API_URL": "https://ak5-api-staging.ak5.workers.dev",
-				"PUBLIC_APP_URL": "https://ak5-web-staging.ak5.workers.dev",
-				"PUBLIC_ADMIN_URL": "https://ak5-admin-staging.ak5.workers.dev",
+				"PUBLIC_API_URL": "https://ak5-template-api-staging.__WORKERS_SUBDOMAIN__.workers.dev",
+				"PUBLIC_APP_URL": "https://ak5-template-web-staging.__WORKERS_SUBDOMAIN__.workers.dev",
+				"PUBLIC_ADMIN_URL": "https://ak5-template-admin-staging.__WORKERS_SUBDOMAIN__.workers.dev",
 				"PUBLIC_COOKIE_ORIGIN": "",
 				"PUBLIC_DEPLOY_ENVIRONMENT": "Staging",
 				"PUBLIC_ENV_BANNER": "true"
@@ -66,7 +66,7 @@
 			"services": [
 				{
 					"binding": "API",
-					"service": "ak5-api-staging"
+					"service": "ak5-template-api-staging"
 				}
 			]
 		}

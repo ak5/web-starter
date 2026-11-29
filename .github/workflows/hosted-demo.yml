@@ -1,0 +1,41 @@
+name: Deploy hosted demo
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full main commit SHA that passed CI
+        required: true
+        type: string
+      check_only:
+        description: Validate deployment configuration without changing Cloudflare
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hosted-demo
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'ak5/web-starter' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          DEMO_SHA: ${{ inputs.sha }}
+        with:
+          script: |
+            const { default: verify } = await import(process.env.GITHUB_WORKSPACE + '/scripts/verify-promotion.mjs');
+            await verify({ github, context, sha: process.env.DEMO_SHA, hostedDev: false });
+  deploy:
+    needs: verify
+    uses: ./.github/workflows/deploy-workers.yml
+    with:
+      sha: ${{ inputs.sha }}
+      target: production
+      demo: true
+      demo_domain: web-starter.ak5.cc
+      check_only: ${{ inputs.check_only }}
+    secrets: inherit

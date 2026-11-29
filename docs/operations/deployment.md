@@ -23,8 +23,8 @@ before deployment.
 **server-side** (loaders/actions). Cloudflare blocks a Worker from fetching
 another Worker on the same account over a public URL (error 1042), so web/admin
 each bind the api worker as a service (`services: [{ binding: "API", … }]` in
-their `wrangler.jsonc`, pointing at `ak5-api` for production, `ak5-api-stg` for
-development, or `ak5-api-staging` for stable staging). The frontend request context
+their `wrangler.jsonc`, pointing at `ak5-template-api` for production, `ak5-template-api-stg` for
+development, or `ak5-template-api-staging` for stable staging). The frontend request context
 uses the binding for loaders and actions. Local Caddy slots register their
 Workers in separate development registries, so web and admin reach their own
 API Worker and preserve client IP forwarding. The built local preview uses
@@ -38,14 +38,14 @@ branches from it and open PRs into `main`. Require `quality-gates` and
 feature PRs. Production promotion does not create a commit or move a branch.
 There is no release branch and no deployment prerequisite on merges into trunk.
 
-**This starter's profile: hosted development + production, without stable staging.**
+**Example project profile: hosted development and production, with optional staging.**
 
-| Event                                                 | Environment    | Target                                            |
-| ----------------------------------------------------- | -------------- | ------------------------------------------------- |
-| Trusted same-repository PR into `main`                | PR preview     | `ak5-{api,web,admin}-pr-<number>.ak5.workers.dev` |
-| Merge to `main`, after CI                             | Development    | `ak5-{api,web,admin}-stg.ak5.workers.dev`         |
-| Manual `promote.yml`, target `staging` (when enabled) | Stable staging | `ak5-{api,web,admin}-staging.ak5.workers.dev`     |
-| Manual `promote.yml`, target `production`             | Production     | `api/www/admin.<PROD_DOMAIN>`                     |
+| Event                                                 | Environment    | Target                                                                       |
+| ----------------------------------------------------- | -------------- | ---------------------------------------------------------------------------- |
+| Trusted same-repository PR into `main`                | PR preview     | `ak5-template-{api,web,admin}-pr-<number>.__WORKERS_SUBDOMAIN__.workers.dev` |
+| Merge to `main`, after CI                             | Development    | `ak5-template-{api,web,admin}-stg.__WORKERS_SUBDOMAIN__.workers.dev`         |
+| Manual `promote.yml`, target `staging` (when enabled) | Stable staging | `ak5-template-{api,web,admin}-staging.__WORKERS_SUBDOMAIN__.workers.dev`     |
+| Manual `promote.yml`, target `production`             | Production     | `api/www/admin.<PROD_DOMAIN>`                                                |
 
 Development follows trunk and can change throughout the day. Stable staging
 holds a chosen release candidate until an operator explicitly promotes another
@@ -168,7 +168,7 @@ the selected environment's ID before deployment. Previews use development's ID.
 The API alone has a native `DB` binding. Local Wrangler uses the committed
 placeholder IDs for local persistence and never reaches a remote database.
 
-Create separate production, development and staging R2 buckets and configure
+Create separate R2 buckets for the selected environments and configure
 the matching bindings in `packages/api/wrangler.jsonc`;
 only PR previews intentionally share development resources. Set each non-production environment's `R2_PUBLIC_URL` to its bucket’s HTTPS origin, for example `https://assets-dev.example.com`.
 The workflow writes it to the API's `PUBLIC_R2_URL`; production uses its configured CDN domain. Create the GitHub Environments before enabling deployments.
@@ -193,7 +193,7 @@ Bootstrap in this order:
 1. Rebrand the starter, choose the profile above, and provision its D1 databases,
    R2 buckets and optional public asset domains.
 2. Fill `env.development`, optional `env.staging`, and production bindings in
-   the three Wrangler configs. Update the example `ak5.workers.dev` URLs to your
+   the three Wrangler configs. Update the `__WORKERS_SUBDOMAIN__` placeholders to your
    account's actual subdomain; keep frontend API service bindings aligned.
 3. Create the enabled GitHub Environments and add the variables/secrets above.
    Use independent JWT/encryption keys for each data environment. Restrict prod
@@ -330,7 +330,7 @@ Projects that choose Cloudflare share one deploy command. Configure the selected
 environment in GitHub or load settings from a local ignored environment file.
 For a manual staging deployment, review checks for the exact revision first.
 
-    nice -n 10 pnpm deploy staging --sha FULL_COMMIT_SHA --env-file .env.staging
+    nice -n 10 pnpm run deploy staging --sha FULL_COMMIT_SHA --env-file .env.staging
 
 For local production, verify the selected revision passed local checks or CI
 and any chosen staging deployment before confirming. GitHub-managed releases

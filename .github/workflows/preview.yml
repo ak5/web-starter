@@ -49,6 +49,7 @@ jobs:
 
       - name: Configure PR Workers
         env:
+          PUBLIC_R2_BUCKET: ${{ vars.PUBLIC_R2_BUCKET }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           node scripts/configure-preview.mjs

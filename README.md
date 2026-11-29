@@ -144,3 +144,15 @@ artifacts being shipped. Build tools in that inventory are not necessarily part
 of the distributed application.
 
 For Codex, [configure MCP per checkout](docs/operations/codex-mcp.md#install-in-this-checkout).
+
+## Hosted demo deployment
+
+This repository runs CI on main and deploys its hosted demo manually through
+**Deploy hosted demo**. Use a full main SHA that passed CI. Leave **Validate
+deployment configuration without changing Cloudflare** selected for a dry run.
+
+The **Cloudflare Demo** GitHub Environment holds account and database IDs,
+PUBLIC_R2_BUCKET and optional service settings. Store CLOUDFLARE_API_TOKEN,
+DEMO_API_WORKER, DEMO_WEB_WORKER and DEMO_ADMIN_WORKER as Environment secrets.
+The existing custom domains are the demo’s public entry points. This workflow
+is removed when the starter initializes a project.

@@ -1,6 +1,6 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "ak5-api",
+	"name": "ak5-template-api",
 	"main": "src/worker.ts",
 	"compatibility_date": "2026-10-23",
 	"compatibility_flags": ["nodejs_compat"],
@@ -55,7 +55,7 @@
 	"r2_buckets": [
 		{
 			"binding": "R2",
-			"bucket_name": "ak5"
+			"bucket_name": "starter-public-local"
 		},
 		{ "binding": "PRIVATE_ATTACHMENTS", "bucket_name": "ak5-attachments-local" }
 	],
@@ -64,7 +64,7 @@
 	},
 	"env": {
 		"development": {
-			"name": "ak5-api-stg",
+			"name": "ak5-template-api-stg",
 			"routes": [],
 			"durable_objects": {
 				"bindings": [
@@ -75,9 +75,9 @@
 				]
 			},
 			"vars": {
-				"PUBLIC_API_URL": "https://ak5-api-stg.ak5.workers.dev",
-				"PUBLIC_APP_URL": "https://ak5-web-stg.ak5.workers.dev",
-				"PUBLIC_ADMIN_URL": "https://ak5-admin-stg.ak5.workers.dev",
+				"PUBLIC_API_URL": "https://ak5-template-api-stg.__WORKERS_SUBDOMAIN__.workers.dev",
+				"PUBLIC_APP_URL": "https://ak5-template-web-stg.__WORKERS_SUBDOMAIN__.workers.dev",
+				"PUBLIC_ADMIN_URL": "https://ak5-template-admin-stg.__WORKERS_SUBDOMAIN__.workers.dev",
 				"PUBLIC_EMAIL_FROM": "__EMAIL_FROM__",
 				"PUBLIC_R2_URL": "__R2_PUBLIC_URL__",
 				"COOKIE_ORIGIN": "",
@@ -100,12 +100,12 @@
 			"r2_buckets": [
 				{
 					"binding": "R2",
-					"bucket_name": "ak5-web-starter-dev"
+					"bucket_name": "ak5-template-web-starter-dev"
 				}
 			]
 		},
 		"staging": {
-			"name": "ak5-api-staging",
+			"name": "ak5-template-api-staging",
 			"routes": [],
 			"durable_objects": {
 				"bindings": [
@@ -116,9 +116,9 @@
 				]
 			},
 			"vars": {
-				"PUBLIC_API_URL": "https://ak5-api-staging.ak5.workers.dev",
-				"PUBLIC_APP_URL": "https://ak5-web-staging.ak5.workers.dev",
-				"PUBLIC_ADMIN_URL": "https://ak5-admin-staging.ak5.workers.dev",
+				"PUBLIC_API_URL": "https://ak5-template-api-staging.__WORKERS_SUBDOMAIN__.workers.dev",
+				"PUBLIC_APP_URL": "https://ak5-template-web-staging.__WORKERS_SUBDOMAIN__.workers.dev",
+				"PUBLIC_ADMIN_URL": "https://ak5-template-admin-staging.__WORKERS_SUBDOMAIN__.workers.dev",
 				"PUBLIC_EMAIL_FROM": "__EMAIL_FROM__",
 				"PUBLIC_R2_URL": "__R2_PUBLIC_URL__",
 				"COOKIE_ORIGIN": "",
@@ -141,7 +141,7 @@
 			"r2_buckets": [
 				{
 					"binding": "R2",
-					"bucket_name": "ak5-web-starter-staging"
+					"bucket_name": "ak5-template-web-starter-staging"
 				}
 			]
 		}

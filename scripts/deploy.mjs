@@ -17,10 +17,13 @@ const {
 		sha: { type: 'string' },
 		'env-file': { type: 'string' },
 		confirm: { type: 'string' },
-		receipt: { type: 'string' }
+		receipt: { type: 'string' },
+		demo: { type: 'boolean' },
+		'check-only': { type: 'boolean' }
 	}
 });
 const { sha } = values;
+assert.ok(!values.demo || target === 'production', 'The demo uses the production target.');
 assert.ok(
 	!extra.length && enabled.split(',').includes(target),
 	'Choose an enabled deployment target: ' + enabled
@@ -83,60 +86,104 @@ try {
 		'CLOUDFLARE_API_TOKEN',
 		'JWT_SECRET',
 		'TOKEN_ENCRYPTION_KEY',
-		'DISCORD_CLIENT_SECRET'
+		'DISCORD_CLIENT_SECRET',
+		'DEMO_API_WORKER',
+		'DEMO_WEB_WORKER',
+		'DEMO_ADMIN_WORKER'
 	])
 		delete buildEnv[key];
 	// Use the caller's toolchain in the disposable checkout.
 	rmSync(join(checkout, 'mise.toml'), { force: true });
+	for (const app of ['api', 'web', 'admin']) {
+		const file = join(checkout, 'packages', app, 'wrangler.jsonc');
+		const config = JSON.parse(readFileSync(file, 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+		const selected = wenv.length ? config.env[target] : config;
+		if (values.demo) {
+			const name = env['DEMO_' + app.toUpperCase() + '_WORKER'];
+			assert.ok(
+				/^[a-z0-9][a-z0-9-]{0,62}$/.test(name ?? ''),
+				'Missing or invalid demo Worker name.'
+			);
+			selected.name = name;
+			selected.workers_dev = false;
+			selected.preview_urls = false;
+			if (app !== 'api') {
+				const api = selected.services.find(({ binding }) => binding === 'API');
+				assert.ok(api, 'Expected an API service binding.');
+				api.service = env.DEMO_API_WORKER;
+			}
+		}
+		if (
+			app === 'api' &&
+			(values.demo ||
+				env.PUBLIC_R2_BUCKET ||
+				selected.r2_buckets?.some(({ bucket_name }) => bucket_name === 'starter-public-local'))
+		) {
+			const bucket = selected.r2_buckets?.find(({ binding }) => binding === 'R2');
+			assert.ok(
+				bucket && /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(env.PUBLIC_R2_BUCKET ?? ''),
+				'Set PUBLIC_R2_BUCKET to the existing public assets bucket.'
+			);
+			bucket.bucket_name = env.PUBLIC_R2_BUCKET;
+		}
+		const rendered = JSON.stringify(config, null, '\t').replaceAll(
+			'__PROD_DOMAIN__',
+			env.PROD_DOMAIN ?? '__PROD_DOMAIN__'
+		);
+		assert.ok(
+			!wenv.length || !JSON.stringify(selected).includes('__WORKERS_SUBDOMAIN__'),
+			'Set this environment’s Worker URLs before deploying.'
+		);
+		writeFileSync(file, rendered + '\n');
+	}
+	if (values.demo)
+		assert.equal(
+			new Set([env.DEMO_API_WORKER, env.DEMO_WEB_WORKER, env.DEMO_ADMIN_WORKER]).size,
+			3,
+			'Use distinct demo Worker names.'
+		);
 	for (const name of ['d1', 'email-sender', 'private-attachments', 'asset-url', 'mcp'])
 		run('node', 'scripts/configure-' + name + '.mjs');
-	if (target === 'production') {
-		for (const app of ['api', 'web', 'admin']) {
-			const config = join(checkout, 'packages', app, 'wrangler.jsonc');
-			writeFileSync(
-				config,
-				readFileSync(config, 'utf8').replaceAll('__PROD_DOMAIN__', env.PROD_DOMAIN)
-			);
-		}
-	}
-	const config = JSON.parse(
-		readFileSync(join(checkout, 'packages/web/wrangler.jsonc'), 'utf8').replace(/^\s*\/\/.*$/gm, '')
-	);
+	const config = JSON.parse(readFileSync(join(checkout, 'packages/web/wrangler.jsonc'), 'utf8'));
 	const vars = wenv.length ? config.env[target].vars : config.vars;
-	execFileSync('pnpm', ['install', '--frozen-lockfile'], {
-		cwd: checkout,
-		env: buildEnv,
-		stdio: 'inherit'
-	});
-	execFileSync('pnpm', ['build:frontends'], { cwd: checkout, env: buildEnv, stdio: 'inherit' });
-	run(
-		'pnpm',
-		'--filter',
-		'@ak5/api',
-		'exec',
-		'wrangler',
-		'd1',
-		'migrations',
-		'apply',
-		'DB',
-		'--remote',
-		...wenv
-	);
-	for (const app of ['api', 'web', 'admin']) {
+	if (values['check-only']) {
+		console.log('Deployment configuration validated. No remote changes were made.');
+	} else {
+		execFileSync('pnpm', ['install', '--frozen-lockfile'], {
+			cwd: checkout,
+			env: buildEnv,
+			stdio: 'inherit'
+		});
+		execFileSync('pnpm', ['build:frontends'], { cwd: checkout, env: buildEnv, stdio: 'inherit' });
 		run(
 			'pnpm',
 			'--filter',
-			'@ak5/' + app,
+			'@ak5/api',
 			'exec',
 			'wrangler',
-			'deploy',
-			...(app === 'api' ? wenv : [])
+			'd1',
+			'migrations',
+			'apply',
+			'DB',
+			'--remote',
+			...wenv
 		);
+		for (const app of ['api', 'web', 'admin']) {
+			run(
+				'pnpm',
+				'--filter',
+				'@ak5/' + app,
+				'exec',
+				'wrangler',
+				'deploy',
+				...(app === 'api' ? wenv : [])
+			);
+		}
+		run('bash', 'scripts/sync-cloudflare-worker-secrets.sh', ...wenv);
+		run('node', 'scripts/check-frontend-runtime.mjs', vars.PUBLIC_APP_URL, vars.PUBLIC_ADMIN_URL);
+		if (receipt) writeFileSync(receipt, JSON.stringify({ sha, target }) + '\n');
+		console.log('Deployed ' + confirmation);
 	}
-	run('bash', 'scripts/sync-cloudflare-worker-secrets.sh', ...wenv);
-	run('node', 'scripts/check-frontend-runtime.mjs', vars.PUBLIC_APP_URL, vars.PUBLIC_ADMIN_URL);
-	if (receipt) writeFileSync(receipt, JSON.stringify({ sha, target }) + '\n');
-	console.log('Deployed ' + confirmation);
 } finally {
 	try {
 		if (added) command(process.cwd(), 'git', 'worktree', 'remove', '--force', checkout);

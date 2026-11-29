@@ -6,7 +6,7 @@ import { apiUrl } from '../helpers/env';
  * Golden-path smoke for a LIVE deployment (prod or staging) — a quick "is the
  * whole stack actually working?" check you can run against a real URL:
  *
- *   PUBLIC_API_URL=https://ak5-api.ak5.workers.dev pnpm test:smoke
+ *   PUBLIC_API_URL=https://api.example.com pnpm test:smoke
  *
  * It deliberately differs from the dev e2e suite (tests/api, …):
  *  - It does NOT spoof `cf-connecting-ip` — real Cloudflare 403s a client-set

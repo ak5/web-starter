@@ -35,7 +35,7 @@ export default defineConfig({
 		},
 		// Deployment golden-path smoke. Excluded from the default `pnpm test`
 		// (dev e2e) — run explicitly against a live URL via `pnpm test:smoke`:
-		//   PUBLIC_API_URL=https://ak5-api.ak5.workers.dev pnpm test:smoke
+		//   PUBLIC_API_URL=https://api.example.com pnpm test:smoke
 		{
 			name: 'smoke',
 			testMatch: /tests\/smoke\/.*\.spec\.ts/
