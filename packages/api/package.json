@@ -19,7 +19,7 @@
 		"dev:cron": "wrangler dev --test-scheduled --ip ${DEV_HOST:-localhost} --port ${AK5_API_PORT:-8350} --env-file .env",
 		"build": "tsc -p tsconfig.client.json && cp src/client-runtime.ts dist/client-runtime.js && sed -i.bak 's/: () => void//; s/: string//' dist/client-runtime.js && rm dist/client-runtime.js.bak",
 		"check": "tsc --noEmit && tsc -p tsconfig.scripts.json --noEmit",
-		"test:unit": "node --test --import tsx 'src/lib/**/*.test.ts'",
+		"test:unit": "node --test --import tsx 'src/lib/**/*.test.ts' scripts/create-admin-config.test.ts",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
 		"lint": "prettier --check . && eslint --cache .",

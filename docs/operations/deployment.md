@@ -252,9 +252,16 @@ For local D1:
 pnpm create:admin admin@example.com adminname '<strong-password>'
 ```
 
-For a configured remote D1 database, authenticate Wrangler, set `D1_DATABASE_ID`
-to the intended target, and add `--remote` to the same command. The flag is
-explicit and uses the target D1 remote binding. Protect shell history and never
+For hosted D1, authenticate Wrangler and select the database explicitly:
+
+    pnpm create:admin admin@example.com adminname '<strong-password>' --remote --env development
+
+Use the top-level Wrangler configuration by omitting the environment flag, or
+select staging with the same flag. The command reads the Cloudflare account and
+DB binding from the selected API Wrangler configuration. If the binding still
+has a starter placeholder, supply the target’s real D1_DATABASE_ID. A real ID
+in Wrangler and a different real ID in the environment cause the command to stop.
+Protect shell history and never
 commit a bootstrap password. The script creates or updates the email credential
 and marks the operator-provisioned email as verified in one atomic batch. It prints
 only the public ID. Updating an existing admin

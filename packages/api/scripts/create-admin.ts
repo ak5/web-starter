@@ -1,6 +1,8 @@
 #!/usr/bin/env tsx
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { adminDatabaseConfig } from './create-admin-config';
 import { getPlatformProxy } from 'wrangler';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { db } from '../src/db';
@@ -8,36 +10,37 @@ import { adminUsers, authEmail, tokens } from '../src/db/schema';
 import { hashPassword } from '../src/lib/password';
 import { publicId } from '../src/lib/public-id';
 
-const [email, username, password, ...flags] = process.argv.slice(2);
-if (!email || !username || !password || flags.some((flag) => flag !== '--remote')) {
-	throw new Error('usage: pnpm create:admin <email> <username> <password> [--remote]');
-}
-const remote = flags.includes('--remote');
-const config = JSON.parse(readFileSync('wrangler.jsonc', 'utf8'));
-const binding = config.d1_databases.find(
-	(database: { binding: string }) => database.binding === 'DB'
-);
-if (!binding) throw new Error('Expected the API DB binding.');
-const id = process.env.D1_DATABASE_ID;
+const {
+	positionals: [email, username, password, ...extra],
+	values
+} = parseArgs({
+	allowPositionals: true,
+	options: { remote: { type: 'boolean' }, env: { type: 'string' } }
+});
+const remote = values.remote ?? false;
 if (
-	remote &&
-	(!id || !/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(id) || /^00000000-/.test(id))
+	!email ||
+	!username ||
+	!password ||
+	extra.length ||
+	(values.env !== undefined && (!remote || !['development', 'staging'].includes(values.env)))
 ) {
-	throw new Error('--remote requires the actual D1_DATABASE_ID and Wrangler authentication.');
+	throw new Error(
+		'usage: pnpm create:admin <email> <username> <password> [--remote [--env development|staging]]'
+	);
 }
+const config = adminDatabaseConfig(
+	'wrangler.jsonc',
+	remote,
+	values.env,
+	process.env.D1_DATABASE_ID
+);
 
 mkdirSync('.wrangler', { recursive: true });
 const directory = mkdtempSync('.wrangler/admin-');
 const configPath = join(directory, 'wrangler.json');
 try {
-	writeFileSync(
-		configPath,
-		JSON.stringify({
-			name: 'admin-bootstrap',
-			compatibility_date: config.compatibility_date,
-			d1_databases: [{ ...binding, ...(remote && { database_id: id, remote: true }) }]
-		})
-	);
+	writeFileSync(configPath, JSON.stringify(config));
 	const runtime = await getPlatformProxy<{ DB: D1Database }>({
 		configPath,
 		envFiles: [],
