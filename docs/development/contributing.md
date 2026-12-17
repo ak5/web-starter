@@ -76,12 +76,6 @@ reference to something that no longer exists.
 
 ## Dependency updates
 
-`.github/dependabot.yml` enables weekly updates for the pnpm workspace, GitHub
-Actions, mobile Ruby gems, and Android Gradle dependencies. Updates target the
-default branch. Patch/minor updates are grouped by ecosystem; major updates open
-separate PRs. All updates require review, and automatic merging is disabled.
-Dependabot PRs run CI without deployment credentials or preview deployments.
-
-Enable Dependabot alerts and security updates in the repository's code security
-settings. Fork owners configure these settings on their own repository. See the
+Project owners can configure dependency updates in their own repositories.
+GitHub CI checks dependency changes alongside other pull requests. See the
 [Dependabot options reference](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference).
