@@ -221,12 +221,13 @@ function configure(root, profile, revision) {
 				omit('patches/' + name);
 		}
 		change('mise.toml', (content) => content.replace(/^(?:ruby|java)\s*=.*\n/gm, ''));
-		change('.github/dependabot.yml', (content) =>
-			content
-				.split(/(?=^  - package-ecosystem:)/m)
-				.filter((block) => !/directory:\s*['"]?\/packages\/mobile(?:[/'"\s]|$)/.test(block))
-				.join('')
-		);
+		if (existsSync(path('.github/dependabot.yml')))
+			change('.github/dependabot.yml', (content) =>
+				content
+					.split(/(?=^  - package-ecosystem:)/m)
+					.filter((block) => !/directory:\s*['"]?\/packages\/mobile(?:[/'"\s]|$)/.test(block))
+					.join('')
+			);
 		for (const name of [
 			'dev:app',
 			'app:ios',
